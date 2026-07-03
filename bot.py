@@ -21,7 +21,10 @@ ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")
 COMPANY_PHONE = os.getenv("COMPANY_PHONE")
 
 logging.basicConfig(level=logging.INFO)
-bot = Bot(token=BOT_TOKEN)
+
+from aiogram.client.session.aiohttp import AiohttpSession
+session = AiohttpSession(proxy="socks5://proxy.telegram.org:443")
+bot = Bot(token=BOT_TOKEN, session=session)
 dp = Dispatcher()
 router = Router()
 
@@ -252,7 +255,12 @@ async def admin_cancel_handler(callback: CallbackQuery, state: FSMContext):
 async def main():
     await db.init_db()
     dp.include_router(router)
-    await dp.start_polling(bot)
+    while True:
+        try:
+            await dp.start_polling(bot)
+        except Exception as e:
+            logging.error(f"Polling error: {e}")
+            await asyncio.sleep(5)
 
 if __name__ == "__main__":
     asyncio.run(main())
